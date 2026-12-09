@@ -783,20 +783,21 @@ export default function EditAuditJobPage() {
   }, []);
 
   // Sync Firstname/Lastname จาก PM Code เท่านั้น — ไม่เกี่ยวกับสาขาที่เลือก
+  // (รวมผู้จัดการเขต 5 คนด้วย เผื่อ PM Code ของ job นี้เป็นผู้จัดการเขต)
   useEffect(() => {
-    if (!jobData?.pmCode || userPersonalCodes.length === 0) return;
-    const pmUser = userPersonalCodes.find((u) => u.UserCode === jobData.pmCode);
+    if (!jobData?.pmCode) return;
+    const pmUser =
+      userPersonalCodes.find((u) => u.UserCode === jobData.pmCode) ||
+      users.find(
+        (u) =>
+          u.UserCode === jobData.pmCode &&
+          ["TNM", "KTK", "PRH", "STJ", "TKA"].includes(u.UserCode)
+      );
     if (pmUser) {
       form.setValue("Firstname", pmUser.fristName || "");
       form.setValue("Lastname", pmUser.lastName || "");
     }
-  }, [jobData?.pmCode, userPersonalCodes, form]);
-
-  // ชื่อผู้จัดการสาขาที่แสดงใน export ต้องมาจาก PM Code ของ job นี้ (ไม่ใช่ branchManager เดิม เพราะแยกกันแล้ว)
-  const pmFullnameForExport = (() => {
-    const pmUser = userPersonalCodes.find((u) => u.UserCode === jobData?.pmCode);
-    return pmUser ? [pmUser.fristName, pmUser.lastName].filter(Boolean).join(" ") : undefined;
-  })();
+  }, [jobData?.pmCode, userPersonalCodes, users, form]);
 
   // Filter users by position/role
   const auditors = users.filter((u) => ["KKJ", "PWW", "WSR"].includes(u.UserCode));
@@ -804,6 +805,20 @@ export default function EditAuditJobPage() {
   const districtManagers = users.filter((u) =>
     ["TNM", "KTK", "PRH", "STJ", "TKA"].includes(u.UserCode)
   );
+
+  // PM Code: เพิ่มผู้จัดการเขตทั้ง 5 คนเข้าไปในตัวเลือก PM Code ด้วย (เฉพาะฝั่ง Audit)
+  const pmCodeOptions = [
+    ...userPersonalCodes,
+    ...districtManagers.filter(
+      (dm) => !userPersonalCodes.some((u) => u.UserCode === dm.UserCode)
+    ),
+  ];
+
+  // ชื่อผู้จัดการสาขาที่แสดงใน export ต้องมาจาก PM Code ของ job นี้ (ไม่ใช่ branchManager เดิม เพราะแยกกันแล้ว)
+  const pmFullnameForExport = (() => {
+    const pmUser = pmCodeOptions.find((u) => u.UserCode === jobData?.pmCode);
+    return pmUser ? [pmUser.fristName, pmUser.lastName].filter(Boolean).join(" ") : undefined;
+  })();
 
   const branchManagers = users.filter(
     (u) =>
@@ -1522,7 +1537,7 @@ export default function EditAuditJobPage() {
                                   <CommandList>
                                     <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
                                     <CommandGroup>
-                                      {userPersonalCodes
+                                      {pmCodeOptions
                                         .filter((u) => {
                                           if (!u.UserCode) return false;
                                           if (!u.Actived) return false;

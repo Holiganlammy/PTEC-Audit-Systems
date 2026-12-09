@@ -298,6 +298,14 @@ export default function CreateAuditJobPage() {
     ["TNM", "KTK", "PRH", "STJ", "TKA"].includes(u.UserCode)
   );
 
+  // PM Code: เพิ่มผู้จัดการเขตทั้ง 5 คนเข้าไปในตัวเลือก PM Code ด้วย (เฉพาะฝั่ง Audit)
+  const pmCodeOptions = [
+    ...userPersonalCodes,
+    ...districtManagers.filter(
+      (dm) => !userPersonalCodes.some((u) => u.UserCode === dm.UserCode)
+    ),
+  ];
+
   const handleJobHeaderFilesChange = (
     e: React.ChangeEvent<HTMLInputElement>
   ) => {
@@ -568,7 +576,7 @@ export default function CreateAuditJobPage() {
                                 >
                                   {field.value
                                     ? (() => {
-                                        const u = userPersonalCodes.find(
+                                        const u = pmCodeOptions.find(
                                           (u) => u.UserCode === field.value
                                         );
                                         return u
@@ -592,7 +600,7 @@ export default function CreateAuditJobPage() {
                                   <CommandList>
                                     <CommandEmpty>ไม่พบข้อมูล</CommandEmpty>
                                     <CommandGroup>
-                                      {userPersonalCodes
+                                      {pmCodeOptions
                                         .filter((u) => {
                                           if (!u.UserCode) return false;
                                           if (!u.Actived) return false;
